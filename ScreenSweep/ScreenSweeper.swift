@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 
 class ScreenSweeper {
@@ -42,7 +41,6 @@ class ScreenSweeper {
             .appendingPathComponent("Desktop")
         cachedLatestScreenshot = scanLatestScreenshot()
         startMonitoring()
-        startKeyMonitoring()
     }
 
     private func startMonitoring() {
@@ -60,38 +58,6 @@ class ScreenSweeper {
         source.setCancelHandler { close(fd) }
         source.resume()
         dirMonitor = source
-    }
-
-    private func startKeyMonitoring() {
-        NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // Cmd+Shift+3, Cmd+Shift+4, Cmd+Shift+5
-            let isScreenshotCombo = event.modifierFlags.contains([.command, .shift])
-                && [20, 21, 23].contains(event.keyCode) // 3, 4, 5
-            if isScreenshotCombo {
-                self?.pollForNewScreenshot()
-            }
-        }
-    }
-
-    private func pollForNewScreenshot() {
-        var attempts = 0
-        let poll = DispatchSource.makeTimerSource(queue: .main)
-        poll.schedule(deadline: .now() + 0.3, repeating: 0.2)
-        poll.setEventHandler { [weak self] in
-            attempts += 1
-            guard let self = self else { poll.cancel(); return }
-            let latest = self.scanLatestScreenshot()
-            if let latest = latest, latest != self.cachedLatestScreenshot {
-                self.cachedLatestScreenshot = latest
-                self.onNewScreenshot?(latest)
-                poll.cancel()
-            }
-            if attempts > 25 { poll.cancel() } // give up after 5s
-        }
-        poll.resume()
-        self.pendingWork?.cancel()
-        let workItem = DispatchWorkItem {}
-        self.pendingWork = workItem
     }
 
     private func checkForNewScreenshot() {
@@ -135,7 +101,12 @@ class ScreenSweeper {
 
             do {
                 try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-                let target = destination.appendingPathComponent(file.lastPathComponent)
+                var target = destination.appendingPathComponent(file.lastPathComponent)
+                if fm.fileExists(atPath: target.path) {
+                    let stem = (file.lastPathComponent as NSString).deletingPathExtension
+                    let ext = file.pathExtension
+                    target = destination.appendingPathComponent("\(stem)_\(Int(Date().timeIntervalSince1970)).\(ext)")
+                }
                 try fm.moveItem(at: file, to: target)
                 movedCount += 1
             } catch {
@@ -200,9 +171,13 @@ class ScreenSweeper {
             .first?.0
     }
 
+    private static let monthFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM"
+        return f
+    }()
+
     private func monthString(from date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM"
-        return formatter.string(from: date)
+        Self.monthFormatter.string(from: date)
     }
 }

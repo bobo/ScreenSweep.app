@@ -11,7 +11,6 @@ mkdir -p "$APP_DIR/MacOS"
 mkdir -p "$APP_DIR/Resources"
 
 cp .build/release/ScreenSweep "$APP_DIR/MacOS/ScreenSweep"
-cp ScreenSweep/Info.plist "$APP_DIR/Info.plist"
 
 cat > "$APP_DIR/Info.plist" << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>

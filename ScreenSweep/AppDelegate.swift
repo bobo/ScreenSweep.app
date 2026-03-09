@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import Carbon.HIToolbox
+import UserNotifications
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -168,5 +168,3 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         UNUserNotificationCenter.current().add(request)
     }
 }
-
-import UserNotifications

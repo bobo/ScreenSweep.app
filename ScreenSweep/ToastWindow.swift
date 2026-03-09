@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 class ToastWindow {
     private var window: NSWindow?
@@ -50,14 +49,14 @@ class ToastWindow {
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.2
             win.animator().alphaValue = 1
-        }) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        }) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 NSAnimationContext.runAnimationGroup({ ctx in
                     ctx.duration = 0.5
                     win.animator().alphaValue = 0
-                }) {
+                }) { [weak self] in
                     win.close()
-                    self.window = nil
+                    self?.window = nil
                 }
             }
         }
